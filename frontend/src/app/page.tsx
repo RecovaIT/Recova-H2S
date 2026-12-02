@@ -28,22 +28,23 @@ import "./landing.css";
 import styles from "@/components/marketing/landing-styles";
 
 export const metadata: Metadata = {
-  title: "Recova | Connected intelligence. More human care.",
+  title: "Recova H2S Preview",
   description:
-    "One shared health intelligence engine for recovery, screening, cognitive health and workforce readiness. Connect everyday signals, clinical review and follow-up with Recova.",
-  alternates: { canonical: "https://h2s.recovahq.com" },
-  openGraph: {
-    title: "Recova | Care, one step ahead.",
-    description:
-      "One shared engine. Four care settings. A more connected health journey.",
-    images: [
-      {
-        url: "https://h2s.recovahq.com/landing/connected-care.webp",
-        width: 1440,
-        height: 1080,
-        alt: "Illustrative scene of a supportive care conversation",
-      },
-    ],
+    "Preview workspace for the Recova anticipatory health challenge build.",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    noarchive: true,
+    nosnippet: true,
+    noimageindex: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noarchive: true,
+      nosnippet: true,
+      noimageindex: true,
+    },
   },
 };
 
@@ -273,7 +274,7 @@ export default function HomePage() {
               <Fingerprint size={18} aria-hidden="true" />
               <p>
                 One platform and one login. Additional programmes follow your
-                facility’s approval and enrolment process.
+                facilityâ€™s approval and enrolment process.
               </p>
             </div>
           </div>
@@ -556,7 +557,7 @@ export default function HomePage() {
                 className={styles.textLink}
                 href="mailto:info@recovahq.com?subject=Recova%20platform%20enquiry"
               >
-                Let’s talk <ArrowRight size={17} />
+                Letâ€™s talk <ArrowRight size={17} />
               </a>
             </div>
             <p className={styles.patientEntry}>
@@ -610,11 +611,11 @@ export default function HomePage() {
           </div>
         </div>
         <div className={styles.footerBottom}>
-          <span>© 2026 Recova Health Systems.</span>
+          <span>Â© 2026 Recova Health Systems.</span>
           <span>
-            Recovery · Screening · Cognitive health · Workforce readiness
+            Recovery Â· Screening Â· Cognitive health Â· Workforce readiness
           </span>
-          <a href="#main-content">Back to top ↑</a>
+          <a href="#main-content">Back to top â†‘</a>
         </div>
       </footer>
     </div>

@@ -13,9 +13,24 @@ const montserrat = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Recova — Anticipatory Health Intelligence Platform",
+  title: "Recova H2S Preview",
   description:
-    "Clinical-grade shared six-agent anticipatory health platform supporting Recova Core, Loop, Neuro, and WorkSafe.",
+    "Preview workspace for the Recova anticipatory health challenge build.",
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    noarchive: true,
+    nosnippet: true,
+    noimageindex: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noarchive: true,
+      nosnippet: true,
+      noimageindex: true,
+    },
+  },
 };
 
 export default function RootLayout({
