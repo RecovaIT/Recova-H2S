@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Building2, Plug, Shield } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { opsService } from "@/services/ops";
@@ -8,7 +8,10 @@ import type {
   CareFacility,
   InsurancePlan,
   IntegrationConfig,
+  LlmKeyStatus,
+  ProgrammeRequest,
   ReferralPathway,
+  Track,
 } from "@/types/recova";
 import { formatDateTime, formatLabel } from "@/lib/utils";
 import { AppShell } from "@/components/AppShell";
@@ -22,23 +25,39 @@ import { Input, Label, Select } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 
+const DEFAULT_LLM_MODELS: Record<string, string> = {
+  gemini: "gemini-2.0-flash",
+  openai: "gpt-4o-mini",
+  anthropic: "claude-3-5-sonnet-latest",
+  azure_openai: "gpt-4o",
+  none: "",
+};
+
 export default function SettingsPage() {
-  const { hasPermission } = useAuth();
+  const { session, hasPermission, refreshSession } = useAuth();
   const { pushToast } = useToast();
   const canManage = hasPermission("settings:manage");
+  const isPlatformAdmin = Boolean(session?.user?.is_platform_admin);
 
   const [tab, setTab] = useState("integrations");
   const [integrations, setIntegrations] = useState<IntegrationConfig[]>([]);
   const [plans, setPlans] = useState<InsurancePlan[]>([]);
   const [facilities, setFacilities] = useState<CareFacility[]>([]);
+  const [programmeRequests, setProgrammeRequests] = useState<ProgrammeRequest[]>([]);
+  const [reqProgramme, setReqProgramme] = useState<Track>("loop");
+  const [reqJustification, setReqJustification] = useState("");
   const [busy, setBusy] = useState(false);
 
-  // LLM config state
-  const [llmProvider, setLlmProvider] = useState("openai");
-  const [llmModel, setLlmModel] = useState("gpt-4o-mini");
+  // LLM config state (Gemini selected by default)
+  const [llmProvider, setLlmProvider] = useState("gemini");
+  const [llmModel, setLlmModel] = useState(DEFAULT_LLM_MODELS.gemini);
   const [llmBaseUrl, setLlmBaseUrl] = useState("");
   const [llmApiKey, setLlmApiKey] = useState("");
+  const [llmKeyMasked, setLlmKeyMasked] = useState(false);
+  const [llmKeyStatus, setLlmKeyStatus] = useState<LlmKeyStatus | null>(null);
   const [llmEnabled, setLlmEnabled] = useState(true);
+  const llmKeyMaskedRef = useRef(false);
+  llmKeyMaskedRef.current = llmKeyMasked;
 
   // Insurance plan create
   const [planCode, setPlanCode] = useState("");
@@ -80,22 +99,81 @@ export default function SettingsPage() {
     return () => clearTimeout(timer);
   }, [loadSettings]);
 
+  const fetchLlmKeyFromBackend = useCallback(async (provider: string) => {
+    if (!canManage || provider === "none") {
+      setLlmKeyStatus(null);
+      if (llmKeyMaskedRef.current) {
+        setLlmApiKey("");
+        setLlmKeyMasked(false);
+      }
+      return;
+    }
+    try {
+      const status = await opsService.getLlmKeyStatus(provider);
+      setLlmKeyStatus(status);
+      if (status.key_available && status.masked_key) {
+        setLlmApiKey(status.masked_key);
+        setLlmKeyMasked(true);
+        if (status.default_model) {
+          setLlmModel((prev) =>
+            !prev.trim() || Object.values(DEFAULT_LLM_MODELS).includes(prev) ? status.default_model! : prev
+          );
+        }
+        if (status.default_base_url) {
+          setLlmBaseUrl((prev) => prev || status.default_base_url || "");
+        }
+      } else {
+        if (llmKeyMaskedRef.current) {
+          setLlmApiKey("");
+        }
+        setLlmKeyMasked(false);
+      }
+    } catch {
+      setLlmKeyStatus(null);
+      if (llmKeyMaskedRef.current) {
+        setLlmApiKey("");
+      }
+      setLlmKeyMasked(false);
+    }
+  }, [canManage]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchLlmKeyFromBackend(llmProvider);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [llmProvider, fetchLlmKeyFromBackend]);
+
+  const handleProviderChange = (nextProvider: string) => {
+    setLlmProvider(nextProvider);
+    if (llmKeyMaskedRef.current) {
+      setLlmApiKey("");
+      setLlmKeyMasked(false);
+    }
+    if (Object.values(DEFAULT_LLM_MODELS).includes(llmModel) || !llmModel.trim()) {
+      setLlmModel(DEFAULT_LLM_MODELS[nextProvider] || "");
+    }
+  };
+
   const handleSaveLlm = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     try {
+      const usingBackendEnv = llmKeyStatus?.source === "backend_env" && llmKeyStatus.key_available;
+      const manualKey = usingBackendEnv || llmKeyMasked ? "" : llmApiKey.trim();
       await opsService.upsertIntegration("llm", {
         enabled: llmEnabled,
         settings: {
           provider: llmProvider,
           model: llmModel.trim(),
           base_url: llmBaseUrl.trim() || undefined,
+          use_backend_env: usingBackendEnv,
         },
-        secrets: llmApiKey.trim() ? { api_key: llmApiKey.trim() } : undefined,
+        secrets: manualKey ? { api_key: manualKey } : undefined,
       });
-      setLlmApiKey("");
       pushToast("LLM provider settings saved encrypted", "success");
       await loadSettings();
+      await fetchLlmKeyFromBackend(llmProvider);
     } catch (err) {
       pushToast("Save failed", "error", err instanceof Error ? err.message : undefined);
     } finally {
@@ -166,16 +244,59 @@ export default function SettingsPage() {
     }
   };
 
+  const handleCreateProgrammeRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await opsService.createProgrammeRequest({
+        requested_programme: reqProgramme,
+        justification: reqJustification,
+      });
+      setReqJustification("");
+      pushToast("Additional programme request submitted", "success");
+      const list = await opsService.listProgrammeRequests();
+      setProgrammeRequests(list);
+    } catch (err) {
+      pushToast("Request failed", "error", err instanceof Error ? err.message : undefined);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReviewProgrammeRequest = async (id: string, decision: "approved" | "rejected") => {
+    setBusy(true);
+    try {
+      await opsService.reviewProgrammeRequest(id, { decision });
+      pushToast(`Programme request ${decision}`, "success");
+      const list = await opsService.listProgrammeRequests();
+      setProgrammeRequests(list);
+      await refreshSession();
+    } catch (err) {
+      pushToast("Review failed", "error", err instanceof Error ? err.message : undefined);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <AuthGuard requiredPermission="settings:read">
       <AppShell
         title="Organisation Settings &amp; Integrations"
         subtitle="Encrypted external provider configuration (LLM, Malaffi HIE, Sahatna, SMTP, Twilio) &amp; insurance network routing."
       >
-        <Tabs value={tab} onValueChange={setTab}>
+        <Tabs
+          value={tab}
+          onValueChange={(nextTab) => {
+            setTab(nextTab);
+            if (nextTab === "programmes") {
+              void opsService.listProgrammeRequests().then(setProgrammeRequests).catch(() => undefined);
+            }
+          }}
+        >
           <TabsList>
             <TabsTrigger value="integrations">External Integrations ({integrations.length})</TabsTrigger>
             <TabsTrigger value="network">Insurance Plans &amp; Care Facilities</TabsTrigger>
+            <TabsTrigger value="programmes">Programmes &amp; Expansion</TabsTrigger>
           </TabsList>
 
           <TabsContent value="integrations" className="space-y-4">
@@ -199,28 +320,71 @@ export default function SettingsPage() {
                     <form onSubmit={handleSaveLlm} className="space-y-3">
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                          <Label>Provider</Label>
-                          <Select value={llmProvider} onChange={(e) => setLlmProvider(e.target.value)}>
+                          <Label htmlFor="llm-provider">Provider</Label>
+                          <Select
+                            id="llm-provider"
+                            value={llmProvider}
+                            onChange={(e) => handleProviderChange(e.target.value)}
+                          >
+                            <option value="gemini">Google Gemini</option>
                             <option value="openai">OpenAI</option>
                             <option value="azure_openai">Azure OpenAI</option>
                             <option value="anthropic">Anthropic Claude</option>
-                            <option value="gemini">Google Gemini</option>
                             <option value="none">Disabled</option>
                           </Select>
                         </div>
                         <div className="space-y-1">
-                          <Label>Model</Label>
-                          <Input value={llmModel} onChange={(e) => setLlmModel(e.target.value)} />
+                          <Label htmlFor="llm-model">Model</Label>
+                          <Input id="llm-model" value={llmModel} onChange={(e) => setLlmModel(e.target.value)} />
                         </div>
                       </div>
                       <div className="space-y-1">
-                        <Label>Custom Endpoint / Base URL (Optional)</Label>
-                        <Input value={llmBaseUrl} onChange={(e) => setLlmBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" />
+                        <Label htmlFor="llm-base-url">Custom Endpoint / Base URL (Optional)</Label>
+                        <Input id="llm-base-url" value={llmBaseUrl} onChange={(e) => setLlmBaseUrl(e.target.value)} placeholder="https://api.openai.com/v1" />
                       </div>
-                      <div className="space-y-1">
-                        <Label>API Key (leave blank to keep existing secret)</Label>
-                        <Input type="password" value={llmApiKey} onChange={(e) => setLlmApiKey(e.target.value)} placeholder="sk-..." />
-                      </div>
+                      {llmProvider !== "none" &&
+                        (llmKeyStatus?.source === "backend_env" && llmKeyStatus.key_available ? (
+                          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-950">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold">
+                                API Key Connected Automatically from Backend (VPS)
+                              </span>
+                              <Badge variant="outline" className="border-emerald-300 text-[10px] text-emerald-800">
+                                Server Env Active
+                              </Badge>
+                            </div>
+                            <p className="mt-1 text-[11px] text-emerald-800">
+                              Backend resolved credentials for <strong className="uppercase">{llmProvider}</strong>{" "}
+                              ({llmKeyStatus.masked_key || "••••••••"}) securely on the server. Manual key entry is hidden for security.
+                            </p>
+                          </div>
+                        ) : (
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <Label htmlFor="llm-api-key">API Key (leave blank to keep existing secret)</Label>
+                              {llmKeyStatus?.source === "org_encrypted" && llmKeyStatus.key_available && (
+                                <Badge variant="outline" className="text-[10px]">
+                                  Encrypted org key stored ({llmKeyStatus.masked_key})
+                                </Badge>
+                              )}
+                            </div>
+                            <Input
+                              id="llm-api-key"
+                              type="password"
+                              value={llmKeyMasked ? "" : llmApiKey}
+                              onChange={(e) => {
+                                setLlmKeyMasked(false);
+                                setLlmApiKey(e.target.value);
+                              }}
+                              placeholder={llmProvider === "gemini" ? "AIza..." : "sk-..."}
+                            />
+                            {llmKeyStatus && !llmKeyStatus.key_available && (
+                              <p className="text-[11px] text-amber-700">
+                                No API key found in backend (VPS) env for {llmProvider} — enter your key manually above.
+                              </p>
+                            )}
+                          </div>
+                        ))}
                       <label className="flex items-center gap-2 text-xs cursor-pointer">
                         <input type="checkbox" checked={llmEnabled} onChange={(e) => setLlmEnabled(e.target.checked)} />
                         Enable Agent 5 synthesis for consented patients
@@ -360,6 +524,94 @@ export default function SettingsPage() {
                     </div>
                   ))}
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="programmes" className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Active Programme &amp; Expansion Request</CardTitle>
+                <CardDescription>
+                  <span>Primary programme</span>:{" "}
+                  <strong>{session?.active_organization?.primary_programme || session?.tracks?.[0] || "—"}</strong>{" "}
+                  · <span>Enabled tracks</span>: {session?.tracks?.join(", ") || "—"}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <form onSubmit={handleCreateProgrammeRequest} className="space-y-3">
+                  <div>
+                    <Label htmlFor="req_prog">Requested Additional Sub-Engine</Label>
+                    <Select
+                      id="req_prog"
+                      value={reqProgramme}
+                      onChange={(e) => setReqProgramme(e.target.value as Track)}
+                    >
+                      <option value="core">Recovery (Core)</option>
+                      <option value="loop">Recova Loop</option>
+                      <option value="neuro">Recova Neuro</option>
+                      <option value="worksafe">Recova WorkSafe</option>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="req_just">Clinical / Operational Justification (10+ chars)</Label>
+                    <Input
+                      id="req_just"
+                      required
+                      minLength={10}
+                      value={reqJustification}
+                      onChange={(e) => setReqJustification(e.target.value)}
+                      placeholder="Describe why your health center needs this additional sub-engine..."
+                    />
+                  </div>
+                  <Button type="submit" size="sm" disabled={busy}>
+                    Submit Audited Request
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Programme Requests ({programmeRequests.length})</CardTitle>
+                <CardDescription>Audited expansion history and platform approvals</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2 text-xs">
+                {programmeRequests.length === 0 ? (
+                  <p className="text-slate-500">No programme expansion requests recorded.</p>
+                ) : (
+                  programmeRequests.map((r) => (
+                    <div key={r.id} className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong>
+                          {r.organization_name ? `${r.organization_name} · ` : ""}
+                          {r.requested_programme.toUpperCase()}
+                        </strong>
+                        <Badge variant="outline">{r.status}</Badge>
+                      </div>
+                      <p className="mt-1 text-slate-600">{r.justification}</p>
+                      {isPlatformAdmin && r.status === "pending" && (
+                        <div className="mt-2 flex gap-2">
+                          <Button
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => void handleReviewProgrammeRequest(r.id, "approved")}
+                          >
+                            Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => void handleReviewProgrammeRequest(r.id, "rejected")}
+                          >
+                            Reject
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
               </CardContent>
             </Card>
           </TabsContent>
