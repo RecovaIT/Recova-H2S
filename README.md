@@ -153,3 +153,9 @@ The script creates 8 Recovery, 8 Loop, 7 Neuro and 7 WorkSafe accounts. It write
 Install the updated frontend dependencies with `npm ci` from `frontend/`, then start the API and frontend as described above. Sign in with a generated patient account to open `/portal`. Patient identities use the existing `Patient.portal_user_id` linkage and enrolment-scoped endpoints.
 
 The patient handoff documents the working check-ins, wearable CSV import, consent controls, memory practice, care views and notice acknowledgement. It also identifies the provider authorisation, live invitation, full clinical assessment and authority-service integration work that remains with the corresponding workstreams.
+
+## Search Indexing, SEO Boundary & IndexNow
+
+- `h2s.recovahq.com` is a preview/challenge deployment and must **not** be indexed by search engines or compete with canonical `https://recovahq.com`.
+- `frontend/next.config.ts` emits `X-Robots-Tag: noindex, nofollow, noarchive, nosnippet, noimageindex` on all routes, `layout.tsx`/`page.tsx` set `noindex, nofollow` metadata, and `frontend/src/app/robots.ts` allows crawling so search engines recrawl and obey `noindex`.
+- **Canonical public SEO & IndexNow** live exclusively in **`RecovaHQ` (`https://recovahq.com`)**. After deploying public marketing updates in `RecovaHQ`, run `npm run seo:indexnow` from `RecovaHQ` to notify Bing, Copilot, ChatGPT Search, DuckDuckGo, and Yandex. Never submit `h2s.recovahq.com` to sitemaps or IndexNow.
