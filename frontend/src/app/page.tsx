@@ -17,7 +17,7 @@ import {
   LockKeyhole,
   MessageCircleHeart,
   ShieldCheck,
-  Sparkles,
+  FileSearch,
   Stethoscope,
   Waypoints,
 } from "lucide-react";
@@ -330,7 +330,7 @@ export default function HomePage() {
             </li>
             <li>
               <span>05</span>
-              <Sparkles aria-hidden="true" />
+              <FileSearch aria-hidden="true" />
               <h3>Explain for review</h3>
               <p>
                 Optional, configured AI supports professional interpretation.
