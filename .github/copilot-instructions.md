@@ -45,4 +45,16 @@ import { RecovaButton, RecovaCard, RecovaInput } from "@/components/recova";
 - **Touching an older screen:** move the piece you are working on to the named parts, then run
   `node scripts/recova-design.mjs --settle` so it cannot slip back.
 - **The check runs on every pull request** and fails when new work brings its own buttons, fields, pop-ups or colours.
+
+### Checks: nothing is merged without them
+
+This is for people and for AI agents alike. There are no exceptions for small changes.
+
+1. **Before you say you are done**, run `node scripts/recova-ready.mjs`. It runs what GitHub runs: the rules, the design, types, lint,
+   tests, the build, and opening the real pages. In a repository without that file, run `node scripts/recova-rules.mjs` and its tests.
+2. **Open a pull request.** Never push to `main`. Fill in every part of the template, with only what you really did and saw.
+3. **Merge only when “Ready to merge” and “Explained” are green.** Pending is not green. If one is red, read it, fix the cause and push again.
+4. **Never** make a check pass by weakening it: no switched-off tests, no `@ts-ignore`, no `continue-on-error`, no edited copies of the
+   check files, no lower standard in `allowed.json`. If a check is wrong, say so and change it in `recova-packages`.
+5. If one line truly has to break a rule, end it with `recova-allow: why`, and mention it in the pull request.
 <!-- recova-design:end -->

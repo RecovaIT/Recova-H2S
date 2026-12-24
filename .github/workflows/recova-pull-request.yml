@@ -1,0 +1,27 @@
+name: Recova pull request
+
+# A person who was not there should be able to read what changed and how it was checked. Copied from RecovaIT/recova-packages.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: words-${{ github.head_ref }}
+  cancel-in-progress: true
+
+jobs:
+  explained:
+    name: Explained
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/recova-rules.mjs --pr
