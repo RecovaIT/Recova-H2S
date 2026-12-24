@@ -15,11 +15,11 @@ token file for your platform. See [MOBILE.md](./MOBILE.md). See the parts live a
 
 **Layout:** [RecovaPage](#recovapage), [RecovaBar](#recovabar), [RecovaSplit](#recovasplit), [RecovaGrid](#recovagrid), [RecovaCard](#recovacard)
 
-**Showing:** [RecovaList](#recovalist), [RecovaListItem](#recovalistitem), [RecovaCounts](#recovacounts), [RecovaTabs](#recovatabs), [RecovaTag](#recovatag), [RecovaAvatar](#recovaavatar), [RecovaPersonCard](#recovapersoncard), [RecovaProgress](#recovaprogress), [RecovaItemCard](#recovaitemcard), [RecovaWelcome](#recovawelcome), [RecovaHero](#recovahero), [RecovaFacts](#recovafacts), [RecovaVoiceNote](#recovavoicenote)
+**Showing:** [RecovaList](#recovalist), [RecovaListItem](#recovalistitem), [RecovaCounts](#recovacounts), [RecovaTabs](#recovatabs), [RecovaTag](#recovatag), [RecovaAvatar](#recovaavatar), [RecovaPersonCard](#recovapersoncard), [RecovaProgress](#recovaprogress), [RecovaItemCard](#recovaitemcard), [RecovaWelcome](#recovawelcome), [RecovaHero](#recovahero), [RecovaFacts](#recovafacts), [RecovaVoiceNote](#recovavoicenote), [RecovaPhoto](#recovaphoto), [RecovaLogoPicture](#recovalogopicture)
 
-**Asking:** [RecovaFields](#recovafields), [RecovaField](#recovafield), [RecovaInput](#recovainput), [RecovaTextArea](#recovatextarea), [RecovaSelect](#recovaselect), [RecovaDate](#recovadate), [RecovaChoices](#recovachoices), [RecovaSwitch](#recovaswitch), [RecovaCheckbox](#recovacheckbox), [RecovaSlider](#recovaslider), [RecovaVoiceRecorder](#recovavoicerecorder), [RecovaVoicePreview](#recovavoicepreview), [RecovaSearch](#recovasearch), [useRecovaFilter](#userecovafilter), [RecovaPickPerson](#recovapickperson), [RecovaSteps](#recovasteps)
+**Asking:** [RecovaFields](#recovafields), [RecovaField](#recovafield), [RecovaInput](#recovainput), [RecovaTextArea](#recovatextarea), [RecovaSelect](#recovaselect), [RecovaDate](#recovadate), [RecovaChoices](#recovachoices), [RecovaSwitch](#recovaswitch), [RecovaCheckbox](#recovacheckbox), [RecovaSlider](#recovaslider), [RecovaVoiceRecorder](#recovavoicerecorder), [RecovaSearch](#recovasearch), [useRecovaFilter](#userecovafilter), [RecovaPickPerson](#recovapickperson), [RecovaSteps](#recovasteps), [RecovaPhotoEditor](#recovaphotoeditor)
 
-**Answering back:** [RecovaSheet](#recovasheet), [RecovaNotice](#recovanotice), [RecovaEmpty](#recovaempty), [RecovaError](#recovaerror), [RecovaWaiting](#recovawaiting), [RecovaHost](#recovahost)
+**Answering back:** [RecovaSheet](#recovasheet), [RecovaLoader](#recovaloader), [RecovaEntrance](#recovaentrance), [RecovaNotice](#recovanotice), [RecovaEmpty](#recovaempty), [RecovaError](#recovaerror), [RecovaWaiting](#recovawaiting), [RecovaHost](#recovahost)
 
 **Getting around:** [RecovaDock](#recovadock), [RecovaRefresh](#recovarefresh), [RecovaFrame](#recovaframe), [RecovaLogo](#recovalogo)
 
@@ -44,7 +44,7 @@ The button, in four looks.
 | `mint` | `brand-recovery-mint` with `on-accent` words, on harbour surfaces |
 | `danger` | `status-danger` at 10% with danger words |
 
-- **States:** off is 50% see-through; `busy` turns the icon into an 18 ring and blocks a second tap; focus shows a 3 ring in `link`, 2 away.
+- **States:** off is 50% see-through; `busy` puts RecovaLoader in place of the words, keeps the size and blocks a second tap; focus shows a 3 ring in `link`, 2 away.
 - **Moves:** gives to 0.97 for 180 ms under a finger. Its icon moves when touched.
 - **Everyone can use it:** a real button or link with words. `busy` is announced.
 - **On a phone app:** full width at the bottom of a form, above the safe area, with a light tap of haptics.
@@ -572,6 +572,48 @@ A voice note to play, with its real shape.
 <RecovaVoiceNote file={blob} src={address} label="Voice note from Amaka" />
 ```
 
+### RecovaPhoto
+
+Makes a face open large when it is touched, with the name under it.
+
+- **Use it** around the face of the person a page, a sheet or a conversation is about.
+- **Not** around faces inside a link, a button or a list row: there, touching opens the person.
+
+| Exactly |  |
+|---|---|
+| Frame | 440 at most, corner 36. A small picture is made larger to fill it |
+| Name bar | harbour, corner 24 |
+
+- **States:** no picture, no button. It hides when the window loses focus, on Print Screen, and when printing. There is no save, no drag and no long press. The name of the person looking and the date are laid faintly over it, except on their own. A web page cannot stop every screenshot, so never promise that.
+- **Moves:** rises from the bottom.
+- **Everyone can use it:** the button says whose picture it is. Escape closes.
+- **On a phone app:** the same, and turn screenshots off for this screen: FLAG_SECURE on Android, and cover it on iPhone when the screen is being recorded.
+
+```tsx
+<RecovaPhoto name={name} src={src}><RecovaAvatar name={name} src={src} size={92} /></RecovaPhoto>
+```
+
+### RecovaLogoPicture
+
+A centre's logo in its frame, with no empty edge.
+
+- **Use it** wherever a centre's own logo shows.
+- **Not** for the Recova logo. Use RecovaLogo.
+
+| Exactly |  |
+|---|---|
+| Nearly square | fills the frame |
+| Longer than 1.6 to 1 | only from before the editor. Shown whole |
+
+- **States:** none.
+- **Moves:** nothing.
+- **Everyone can use it:** give `alt` unless the name is beside it.
+- **On a phone app:** the same.
+
+```tsx
+<RecovaLogoPicture src={centre.logo} />
+```
+
 ## Asking
 
 ### RecovaFields
@@ -805,47 +847,26 @@ A number on a scale.
 
 ### RecovaVoiceRecorder
 
-What shows while someone records a voice note: their voice moving, the time, and delete, listen first or send.
+What shows while someone records a voice note: their voice moving and the time, then delete, pause and send. Paused, they can listen to it and carry on.
 
-- **Use it** in place of the message box while the microphone is on. RecovaVoicePreview takes its place after “Listen first”.
-- **Not** beside an open message box.
+- **Use it** in place of the message box while the microphone is on.
+- **Not** beside an open message box, or with a separate screen to listen first.
 
 | Exactly |  |
 |---|---|
-| Card | corner 26, harbour while recording, open surface when done |
+| Card | corner 26, harbour. It never grows with the sound |
 | Time | 28, bold |
-| Voice | 52 high, bars 3 wide with 3 between |
-| Buttons | 52 high, corner 17. Send is mint |
+| Voice | 52 high, bars 3 wide with 3 between, cut off softly on the left |
+| Buttons | 52 high, corner 17: a 52 bin, then Pause and Send. Send is mint |
+| Paused | RecovaVoiceNote takes the place of the bars, and Pause becomes Carry on |
 
-- **States:** after 4 seconds of silence it says it cannot hear. It stops at 5 minutes. A failed send keeps the recording.
-- **Moves:** rises 14 in 340 ms. The bars follow the real voice.
-- **Everyone can use it:** every button says what it does, and recording is announced.
+- **States:** after 4 seconds of silence it says it cannot hear. It pauses by itself at 5 minutes. The microphone hears nothing while paused.
+- **Moves:** rises 14 in 340 ms. The bars follow the real voice. The buttons keep their size.
+- **Everyone can use it:** every button says what it does. Recording and paused are announced.
 - **On a phone app:** the same. Ask for the microphone only when the button is pressed.
 
 ```tsx
-<RecovaVoiceRecorder stream={stream} seconds={seconds} onDelete={drop} onListen={stop} onSend={stopAndSend} />
-```
-
-### RecovaVoicePreview
-
-A finished recording, to hear before it goes.
-
-- **Use it** after “Listen first”, in place of the message box.
-- **Not** for a note already sent. Use RecovaVoiceNote.
-
-| Exactly |  |
-|---|---|
-| Card | corner 26, open surface |
-| Shape | 40 high |
-| Buttons | 52 high: delete, record again, send |
-
-- **States:** sending turns the button into a wait and holds the others.
-- **Moves:** rises 14 in 340 ms.
-- **Everyone can use it:** every button has words or a name.
-- **On a phone app:** the same.
-
-```tsx
-<RecovaVoicePreview file={note} src={address} busy={sending} onDelete={drop} onAgain={record} onSend={send} />
+<RecovaVoiceRecorder stream={stream} seconds={seconds} paused={paused} clip={clip} onDelete={drop} onPause={pause} onResume={resume} onSend={send} />
 ```
 
 ### RecovaSearch
@@ -939,6 +960,29 @@ Where you are in a form of several steps.
 <RecovaSteps names={["About", "Care", "Check"]} at={step} onBack={setStep} />
 ```
 
+### RecovaPhotoEditor
+
+A pop-up between choosing a picture and saving it: move, zoom, turn, flip, brighten, and see it at the sizes people will.
+
+- **Use it** every time a face or a centre's logo is uploaded. Check the file with `photoProblem` first.
+- **Not** for a picture sent in a message, or a document.
+
+| Exactly |  |
+|---|---|
+| Frame | 320 at most. A circle for a face, a soft square of 28% with `logo` |
+| Zoom | 1 to 4 |
+| Saved as | 900 by 900, JPG, or PNG when it is see-through |
+| Seen at | 76, 48 and 32 for a face, 76 and 40 for a logo |
+
+- **States:** the picture always fills its frame, so there is never an empty edge. Nothing is ever put behind a logo: it is exactly what they added and adjusted. What went wrong shows above Save and nothing is lost.
+- **Moves:** rises from the bottom like every sheet. The picture follows the finger.
+- **Everyone can use it:** arrow keys move it, plus and minus zoom, and every tool has words.
+- **On a phone app:** the same, with two fingers to zoom and turn.
+
+```tsx
+{file && <RecovaPhotoEditor file={file} name={name} onSave={upload} onClose={() => setFile(null)} />}
+```
+
 ## Answering back
 
 ### RecovaSheet
@@ -966,6 +1010,51 @@ Anything that opens over a page.
 
 ```tsx
 <RecovaSheet open={open} onClose={close} title="Move this session" note="Ada will be told." actions={<><RecovaButton look="quiet" onClick={close}>Keep it</RecovaButton><RecovaButton onClick={move}>Move it</RecovaButton></>}>…</RecovaSheet>
+```
+
+### RecovaLoader
+
+Two curves from the Recova mark, chasing each other, reaching and letting go.
+
+- **Use it** by doing nothing: `watchSaving(apiClient)` from `lib/saving` puts it on every button that starts something: saving, sending, loading, downloading, opening a page. A `RecovaButton` whose `onClick` returns a promise shows it too, even for work done on the device. Use the part itself only in a small space with no button.
+- **Not** for a whole page. Use RecovaWaiting. Never another spinner, or words such as “Saving…” in its place.
+
+| Exactly |  |
+|---|---|
+| In a button | 26, or 58% of a small button |
+| On its own | 24, or `size` |
+| Each curve | a round head with a tail that thins out over 172 degrees |
+| Shows after | 140 ms, so a quick answer does not flicker, and stays at least 420 |
+| Colour | the button's own words: mint on harbour |
+
+- **States:** the button keeps its size and cannot be pressed twice. `data-quiet-save` leaves out a place, such as a message box.
+- **Moves:** one turn in 1.45 seconds, each curve with its own rhythm. With less movement on, it breathes in place.
+- **Everyone can use it:** the button is marked busy and keeps its words for screen readers.
+- **On a phone app:** draw the same two curves. One light haptic when it finishes well.
+
+```tsx
+watchSaving(apiClient); // once, where the app talks to the API
+```
+
+### RecovaEntrance
+
+Coming in after signing in: the loader is in the sign-in button, then its curves swing outwards from that spot with the app showing inside them.
+
+- **Use it** once in the root layout. Call `await enterRecova(button)` when someone is let in, before going to the app.
+- **Not** between pages, or before the server has said yes. Never a screen of its own with a loader in the middle.
+
+| Exactly |  |
+|---|---|
+| Starts | at the middle of the button, at the size of its loader |
+| Opens | 1050 ms, a round opening with a thin mint ring |
+
+- **States:** the sign-in page stays still, its button turning, until the app has its shape, even if that is only its skeleton. It opens after 7 seconds whatever happens.
+- **Moves:** as above. With less movement on it fades.
+- **Everyone can use it:** hidden from screen readers. The page behind is read as usual.
+- **On a phone app:** the same: keep a picture of the sign-in screen on top and cut the round opening out of it.
+
+```tsx
+<RecovaEntrance />
 ```
 
 ### RecovaNotice
@@ -1134,7 +1223,7 @@ Pull down to refresh, with the Recova helper.
 
 Everything around a page: sidebar and header on a computer, header, dock, trays and More on a phone.
 
-- **Use it** once per app, around every page of a signed-in person.
+- **Use it** once per app, around every page of a signed-in person. A section with one page goes straight there: use it for the page people need most.
 - **Not** at sign-in or on a public page. Do not build a sidebar or header of your own.
 
 | Exactly |  |
