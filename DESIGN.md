@@ -115,6 +115,9 @@ Rules that go with them:
 - **Any list a person looks through** has search and a filter. **Any list a person picks from** has them too.
 - **A field looks like a field:** its name in bold above, a white box with a line around it, and an example inside. Never a grey slab.
   Show the answer where you can: a face for a person, a calendar leaf for a day, a clock for a time.
+- **A list of choices never covers the form.** On a phone it rises from the bottom with the field's name on it. With more room it opens
+  under its field and stays inside the pop-up it belongs to. A voice note uses `RecovaVoiceRecorder` and `RecovaVoiceNote`, never the
+  browser's player.
 - Put the fields people always need first. Fold the rest under "More".
 - A phone gets the dock with trays. A PC gets the whole sidebar in sections.
 - Sign-in pages are blue, with `RecovaWelcome`: a circle, a thin ring, the mark and one line. Never a photograph. They fill

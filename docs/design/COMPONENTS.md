@@ -15,9 +15,9 @@ token file for your platform. See [MOBILE.md](./MOBILE.md). See the parts live a
 
 **Layout:** [RecovaPage](#recovapage), [RecovaBar](#recovabar), [RecovaSplit](#recovasplit), [RecovaGrid](#recovagrid), [RecovaCard](#recovacard)
 
-**Showing:** [RecovaList](#recovalist), [RecovaListItem](#recovalistitem), [RecovaCounts](#recovacounts), [RecovaTabs](#recovatabs), [RecovaTag](#recovatag), [RecovaAvatar](#recovaavatar), [RecovaPersonCard](#recovapersoncard), [RecovaProgress](#recovaprogress), [RecovaItemCard](#recovaitemcard), [RecovaWelcome](#recovawelcome), [RecovaHero](#recovahero), [RecovaFacts](#recovafacts)
+**Showing:** [RecovaList](#recovalist), [RecovaListItem](#recovalistitem), [RecovaCounts](#recovacounts), [RecovaTabs](#recovatabs), [RecovaTag](#recovatag), [RecovaAvatar](#recovaavatar), [RecovaPersonCard](#recovapersoncard), [RecovaProgress](#recovaprogress), [RecovaItemCard](#recovaitemcard), [RecovaWelcome](#recovawelcome), [RecovaHero](#recovahero), [RecovaFacts](#recovafacts), [RecovaVoiceNote](#recovavoicenote)
 
-**Asking:** [RecovaFields](#recovafields), [RecovaField](#recovafield), [RecovaInput](#recovainput), [RecovaTextArea](#recovatextarea), [RecovaSelect](#recovaselect), [RecovaDate](#recovadate), [RecovaChoices](#recovachoices), [RecovaSwitch](#recovaswitch), [RecovaCheckbox](#recovacheckbox), [RecovaSlider](#recovaslider), [RecovaSearch](#recovasearch), [useRecovaFilter](#userecovafilter), [RecovaPickPerson](#recovapickperson), [RecovaSteps](#recovasteps)
+**Asking:** [RecovaFields](#recovafields), [RecovaField](#recovafield), [RecovaInput](#recovainput), [RecovaTextArea](#recovatextarea), [RecovaSelect](#recovaselect), [RecovaDate](#recovadate), [RecovaChoices](#recovachoices), [RecovaSwitch](#recovaswitch), [RecovaCheckbox](#recovacheckbox), [RecovaSlider](#recovaslider), [RecovaVoiceRecorder](#recovavoicerecorder), [RecovaVoicePreview](#recovavoicepreview), [RecovaSearch](#recovasearch), [useRecovaFilter](#userecovafilter), [RecovaPickPerson](#recovapickperson), [RecovaSteps](#recovasteps)
 
 **Answering back:** [RecovaSheet](#recovasheet), [RecovaNotice](#recovanotice), [RecovaEmpty](#recovaempty), [RecovaError](#recovaerror), [RecovaWaiting](#recovawaiting), [RecovaHost](#recovahost)
 
@@ -550,6 +550,28 @@ Names on the left, answers on the right.
 <RecovaFacts items={[["Plan", "Standard"], ["Renews", "4 March"]]} />
 ```
 
+### RecovaVoiceNote
+
+A voice note to play, with its real shape.
+
+- **Use it** in conversations and anywhere a recording is heard.
+- **Not** the browser's or phone's own player.
+
+| Exactly |  |
+|---|---|
+| Play | 50 by 50, corner 17 |
+| Shape | 38 bars, 34 high |
+| Width | 290 at most |
+
+- **States:** played bars are solid, the rest 30%. Starting one stops any other.
+- **Moves:** the fill follows the sound.
+- **Everyone can use it:** the shape is a slider that says the time. Speed is 1, 1.5 or 2.
+- **On a phone app:** the same, and it keeps playing when the screen locks.
+
+```tsx
+<RecovaVoiceNote file={blob} src={address} label="Voice note from Amaka" />
+```
+
 ## Asking
 
 ### RecovaFields
@@ -779,6 +801,51 @@ A number on a scale.
 
 ```tsx
 <RecovaSlider label="How strong is the craving?" min={0} max={10} value={level} onChange={(event) => setLevel(event.target.valueAsNumber)} ends={["None", "Very strong"]} />
+```
+
+### RecovaVoiceRecorder
+
+What shows while someone records a voice note: their voice moving, the time, and delete, listen first or send.
+
+- **Use it** in place of the message box while the microphone is on. RecovaVoicePreview takes its place after “Listen first”.
+- **Not** beside an open message box.
+
+| Exactly |  |
+|---|---|
+| Card | corner 26, harbour while recording, open surface when done |
+| Time | 28, bold |
+| Voice | 52 high, bars 3 wide with 3 between |
+| Buttons | 52 high, corner 17. Send is mint |
+
+- **States:** after 4 seconds of silence it says it cannot hear. It stops at 5 minutes. A failed send keeps the recording.
+- **Moves:** rises 14 in 340 ms. The bars follow the real voice.
+- **Everyone can use it:** every button says what it does, and recording is announced.
+- **On a phone app:** the same. Ask for the microphone only when the button is pressed.
+
+```tsx
+<RecovaVoiceRecorder stream={stream} seconds={seconds} onDelete={drop} onListen={stop} onSend={stopAndSend} />
+```
+
+### RecovaVoicePreview
+
+A finished recording, to hear before it goes.
+
+- **Use it** after “Listen first”, in place of the message box.
+- **Not** for a note already sent. Use RecovaVoiceNote.
+
+| Exactly |  |
+|---|---|
+| Card | corner 26, open surface |
+| Shape | 40 high |
+| Buttons | 52 high: delete, record again, send |
+
+- **States:** sending turns the button into a wait and holds the others.
+- **Moves:** rises 14 in 340 ms.
+- **Everyone can use it:** every button has words or a name.
+- **On a phone app:** the same.
+
+```tsx
+<RecovaVoicePreview file={note} src={address} busy={sending} onDelete={drop} onAgain={record} onSend={send} />
 ```
 
 ### RecovaSearch
