@@ -117,7 +117,9 @@ Rules that go with them:
   Show the answer where you can: a face for a person, a calendar leaf for a day, a clock for a time.
 - Put the fields people always need first. Fold the rest under "More".
 - A phone gets the dock with trays. A PC gets the whole sidebar in sections.
-- Sign-in pages are blue, with `RecovaWelcome`: a circle, a thin ring, the mark and one line. Never a photograph.
+- Sign-in pages are blue, with `RecovaWelcome`: a circle, a thin ring, the mark and one line. Never a photograph. They fill
+  exactly one screen and never scroll, so long forms are asked in steps. Announcements stay off them
+  unless something is badly wrong.
 - The header shows the page's name. The body does not repeat it.
 
 ## 6. Movement

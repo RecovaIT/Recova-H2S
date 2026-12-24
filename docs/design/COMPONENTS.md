@@ -487,7 +487,8 @@ The blue side of a sign-in page: night, a harbour circle, a thin mint ring, the 
 
 | Exactly |  |
 |---|---|
-| Height on a phone | 36% of the screen, 230 to 330 |
+| Page | exactly one screen, never scrolls. Put `rv-way` on the page. Ask long questions in steps |
+| Height on a phone | what the form leaves, at least 98 |
 | Height from 1024 | the screen less 32, corner 36, 16 from the edges |
 | Line | 28 to 36, or 40 to 60 from 1024, weight 760, -0.055em |
 | Logo | 150 by 27, top left |
